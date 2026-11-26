@@ -56,6 +56,8 @@ Meetings, recordings, settings and downloaded models live here:
 | Windows | `%APPDATA%\Yogurt` |
 | Linux | `~/.config/Yogurt` (or `$XDG_CONFIG_HOME/Yogurt` if set) |
 
+The settings file (`settings.json`) is documented key by key in [settings.md](settings.md).
+
 ## Backup and restore
 
 Finish any recording, then open **Settings → Backup** to export your meetings and audio to one ZIP file. Meetings in the Trash are not included.
