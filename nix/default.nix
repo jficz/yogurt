@@ -65,12 +65,22 @@ let
         ];
 
         # whisper-server and the ggml backend .so files all end up in bin/,
-        # sitting next to each other just as resources/bin does upstream.
+        # sitting next to each other just as resources/bin does upstream. The
+        # loader resolves the backend through its SONAME (libwhisper.so.1,
+        # libggml.so.X), and RPATH $ORIGIN finds them here — so the .so*
+        # glob must take the numbered names too, not only the bare .so links.
         installPhase = ''
           runHook preInstall
           mkdir -p $out/bin
           cp bin/whisper-server $out/bin/
-          for so in bin/lib*.so; do cp "$so" $out/bin/; done
+          for so in bin/lib*.so*; do cp -L "$so" "$out/bin/$(basename "$so")"; done
+          # the loader asks for the SONAMEs (libwhisper.so.1, libggml.so.0, ...);
+          # cmake's build tree names them without the version, so link each one
+          cd $out/bin
+          for so in lib*.so; do
+            soname=$(readelf -d "$so" | sed -n 's/.*Library soname: \[\(.*\)\]/\1/p')
+            test -n "$soname" && ln -sf "$so" "$soname"
+          done
           runHook postInstall
         '';
 
@@ -160,10 +170,24 @@ let
 
   # ------------------------------------------------------------------ packaged app
 
-  # The AppImage is self-contained (it bundles its own copies of everything
-  # yogurtNative builds). yogurt = the AppImage, runnable via appimage-run;
-  # yogurt-native stays separately consumable. Both build the same thing, so
-  # there is only one implementation of the packaged app.
+  # Two ways to get the packaged app, deliberately both kept:
+  #   yogurt         — the official release AppImage, run through appimage-run
+  #   yogurt-source  — the same app built from source on nixpkgs' Electron 44,
+  #                    with yogurtNative as its resource tree; no upstream
+  #                    binary is involved (independent of release timing, and
+  #                    the build picks up local patches like the window-type
+  #                    fix at once)
+  yogurtSource = import ./source-app.nix {
+    inherit
+      lib
+      pkgs
+      self
+      version
+      ;
+    electron = pkgs.electron_44;
+    yogurtNative = yogurtNative; # null on darwin; the source build is Linux-only for now
+  };
+
   yogurtApp = import ./app.nix {
     inherit
       lib
@@ -186,6 +210,7 @@ in
 rec {
   packages = {
     yogurt = yogurtApp;
+    yogurt-source = yogurtSource;
     default = yogurtApp;
   }
   // lib.optionalAttrs pkgs.stdenv.isLinux {
