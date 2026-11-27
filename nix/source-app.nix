@@ -43,7 +43,7 @@ let
     pname = "yogurt-app";
     inherit version;
     src = jsSource;
-    hash = "sha256-4MK2gZAnpadErDpY0Rq/scyhOzVGo91dn4v6MlEwJWc=";
+    hash = "sha256-ZoBx0RdavzN3v0uFU0d32wxQJU7cnplF2lFLpDoFrXk=";
     fetcherVersion = 4;
   };
 in
